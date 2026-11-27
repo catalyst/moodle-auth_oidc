@@ -343,6 +343,50 @@ function auth_oidc_is_local_365_installed() {
         $dbmanager->table_exists('local_o365_connections');
 }
 
+if (!function_exists('auth_oidc_use_chinese_api')) {
+    function auth_oidc_use_chinese_api() {
+        return false;
+    }
+}
+
+if (!function_exists('auth_oidc_fieldmap_applies_to_event')) {
+    function auth_oidc_fieldmap_applies_to_event($behavior, $eventtype) {
+        return $behavior === 'always' || $behavior === 'on' . $eventtype;
+    }
+}
+
+if (!function_exists('auth_oidc_upn_as_email')) {
+    function auth_oidc_upn_as_email($upn) {
+        if (!is_string($upn) || $upn === '') {
+            return null;
+        }
+        $normalized = trim(core_text::strtolower($upn));
+        return filter_var($normalized, FILTER_VALIDATE_EMAIL) ? $normalized : null;
+    }
+}
+
+if (!function_exists('auth_oidc_generate_dummy_email')) {
+    function auth_oidc_generate_dummy_email($upn, $userobjectid) {
+        $candidate = auth_oidc_upn_as_email($upn);
+        if (!empty($candidate)) {
+            return $candidate;
+        }
+
+        $base = is_string($upn) && $upn !== '' ? $upn : (string)$userobjectid;
+        $hash = substr(sha1($base), 0, 16);
+        return 'oidc-' . $hash . '@example.invalid';
+    }
+}
+
+if (!function_exists('auth_oidc_trim_user_field_value')) {
+    function auth_oidc_trim_user_field_value($localfield, $value) {
+        if (!is_string($value)) {
+            return $value;
+        }
+        return trim($value);
+    }
+}
+
 /**
  * Return details of all auth_oidc tokens having empty Moodle user IDs.
  *

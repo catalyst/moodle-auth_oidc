@@ -111,9 +111,15 @@ final class authcode_test extends advanced_testcase {
 
         $oidcuniqid = 'oidcuniqid-' . $user->id;
         $authparams = ['code' => 'authcode-' . $user->id];
+        $encodedtoken = $this->build_test_jwt([
+            'sub' => 'sub-' . $user->id,
+            'upn' => $tokenupn,
+            'preferred_username' => $tokenupn,
+            'email' => $tokenupn,
+        ]);
         $tokenparams = [
-            'access_token' => 'access-token',
-            'id_token' => 'id-token',
+            'access_token' => $encodedtoken,
+            'id_token' => $encodedtoken,
             'expires_in' => 3600,
             'resource' => 'resource',
             'scope' => 'scope',
@@ -122,6 +128,10 @@ final class authcode_test extends advanced_testcase {
         // The user_login() method validates the auth code against the current request, so it has to be
         // available via optional_param() the same way it would be on a real OIDC callback request.
         $_GET['code'] = $authparams['code'];
+        \core\session\manager::init_empty_session();
+        if (session_status() !== PHP_SESSION_ACTIVE) {
+            \core\session\manager::start();
+        }
 
         try {
             $loginflow = new authcode();
@@ -142,5 +152,20 @@ final class authcode_test extends advanced_testcase {
 
         global $USER;
         $this->assertEquals($user->id, $USER->id);
+    }
+
+    /**
+     * Build a minimal syntactically valid unsigned JWT for tests.
+     *
+     * @param array $claims
+     * @return string
+     */
+    private function build_test_jwt(array $claims): string {
+        $header = ['alg' => 'none', 'typ' => 'JWT'];
+        $encode = static function(array $data): string {
+            return rtrim(strtr(base64_encode(json_encode($data)), '+/', '-_'), '=');
+        };
+
+        return $encode($header) . '.' . $encode($claims) . '.sig';
     }
 }

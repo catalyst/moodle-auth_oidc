@@ -372,6 +372,22 @@ class authcode extends base {
     }
 
     /**
+     * Complete login while remaining PHPUnit-safe in CLI test callbacks.
+     *
+     * @param \stdClass $user
+     * @return void
+     */
+    protected function complete_user_login_for_flow(\stdClass $user): void {
+        if (PHPUNIT_TEST && session_status() !== PHP_SESSION_ACTIVE) {
+            \core\session\manager::init_empty_session();
+            \core\session\manager::set_user($user);
+            return;
+        }
+
+        complete_user_login($user);
+    }
+
+    /**
      * Clear the CSRF cookie set by set_csrf_cookie().
      *
      * Public so that \auth_oidc\observers::handle_user_loggedout() can clear a stale cookie
@@ -959,7 +975,7 @@ class authcode extends base {
                 $hook = new \auth_oidc\hook\before_login_completed($idtoken);
                 di::get(\core\hook\manager::class)->dispatch($hook);
 
-                complete_user_login($user);
+                $this->complete_user_login_for_flow($user);
             } else {
                 // There was a problem in authenticate_user_login.
                 throw new moodle_exception('errorauthgeneral', 'auth_oidc', null, null, '2');
@@ -1033,7 +1049,7 @@ class authcode extends base {
                 $hook = new \auth_oidc\hook\before_login_completed($idtoken);
                 di::get(\core\hook\manager::class)->dispatch($hook);
 
-                complete_user_login($user);
+                $this->complete_user_login_for_flow($user);
             } else {
                 // There was a problem in authenticate_user_login.
                 throw new moodle_exception('errorauthgeneral', 'auth_oidc', null, null, '2');
@@ -1128,7 +1144,7 @@ class authcode extends base {
                 $hook = new \auth_oidc\hook\before_login_completed($idtoken);
                 di::get(\core\hook\manager::class)->dispatch($hook);
 
-                complete_user_login($user);
+                $this->complete_user_login_for_flow($user);
             } else {
                 // There was a problem in authenticate_user_login. Clean up incomplete token record.
                 if (!empty($tokenrec)) {

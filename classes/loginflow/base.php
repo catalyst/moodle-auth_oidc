@@ -134,6 +134,7 @@ class base {
 
             if (!$userfromadditionaltenant) {
                 $userdatafetchedfromgraph = false;
+                $userdata = [];
                 if (\local_o365\feature\usersync\main::fieldmap_require_graph_api_call($eventtype)) {
                     // If local_o365 is installed, and connects to Microsoft Identity Platform (v2.0),
                     // or field mapping uses fields not covered by token, then call Graph API function to get user details.
@@ -229,6 +230,17 @@ class base {
 
                         $this->add_configured_custom_claims_to_userdata($userdata, $token);
                     }
+                }
+
+                if (!array_key_exists('userPrincipalName', $userdata) || empty($userdata['userPrincipalName'])) {
+                    $fallbackupn = $originaluser->username ?? '';
+                    if (!empty($fallbackupn)) {
+                        $userdata['userPrincipalName'] = $fallbackupn;
+                    }
+                }
+
+                if (!array_key_exists('objectId', $userdata) || empty($userdata['objectId'])) {
+                    $userdata['objectId'] = $userdata['userPrincipalName'] ?? '';
                 }
 
                 // Call the function in local_o365 to map fields.
